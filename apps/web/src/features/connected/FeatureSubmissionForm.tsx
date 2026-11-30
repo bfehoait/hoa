@@ -52,7 +52,7 @@ type Payload = {
   expires: string | null;
   audiences: string[] | null;
 };
-// Matches migrations 096-099: carpools are published on posting and never wait
+// Matches migrations 096-098 and 108: carpools are published on posting and never wait
 // for office approval, so the departure date must be from today (Asia/Manila)
 // up to a year ahead; the server refuses anything else.
 function carpoolDateRange() {

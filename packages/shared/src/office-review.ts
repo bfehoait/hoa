@@ -64,7 +64,7 @@ export const officeReviewSchema = z.object({
       }),
     )
     // Owner request (26 November 2026): carpools are posted without office
-    // approval (migrations 096-099), so they are never an office review queue.
+    // approval (migrations 096-098 and 108), so they are never an office review queue.
     .transform((queues) =>
       queues.filter(
         (queue) => !["carpools", "carpool-interests"].includes(queue.module),

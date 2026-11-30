@@ -1,9 +1,9 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
-// Migration 099: carpools never wait for admin approval; admins are notified
+// Migration 108 (formerly 099): carpools never wait for admin approval; admins are notified
 // of every carpool so the office keeps a history. Loads the live sequence
-// 073, 096, 097, 098, 099.
+// 073, 096, 097, 098, 108.
 const db = new PGlite();
 const resident = "81000000-0000-4000-8000-000000000001",
   other = "81000000-0000-4000-8000-000000000002",
@@ -94,7 +94,7 @@ beforeAll(async () => {
     "202611250096_carpool_auto_publish.sql",
     "202611250097_publish_pending_carpools.sql",
     "202611250098_carpool_renters.sql",
-    "202611260099_carpool_admin_notice.sql",
+    "202611300108_carpool_admin_notice.sql",
   ])
     await db.exec(
       await readFile(new URL("../migrations/" + file, import.meta.url), "utf8"),

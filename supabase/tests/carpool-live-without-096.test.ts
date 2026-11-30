@@ -1,9 +1,9 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
-// Migration 099 on the live shape found on 26 November 2026: 073 and 098 are
+// Migration 108 (formerly 099) on the live shape found on 26 November 2026: 073 and 098 are
 // applied but 096 and 097 never ran, so the carpool triggers are missing and
-// carpools wait for office review. 099 must create the triggers and publish
+// carpools wait for office review. 108 must create the triggers and publish
 // carpools already waiting.
 const db = new PGlite();
 const resident = "81000000-0000-4000-8000-000000000001",
@@ -170,11 +170,11 @@ const record = async (id: string) =>
       [id],
     )
   ).rows[0];
-const run099 = async () =>
+const run108 = async () =>
   db.exec(
     await readFile(
       new URL(
-        "../migrations/202611260099_carpool_admin_notice.sql",
+        "../migrations/202611300108_carpool_admin_notice.sql",
         import.meta.url,
       ),
       "utf8",
@@ -195,7 +195,7 @@ it("publishes waiting carpools, creates the triggers and notifies new posts", as
     "SELECT count(*)::int AS n FROM bfe_notifications",
   );
 
-  await run099();
+  await run108();
 
   const published = await record(waiting);
   expect(published.status).toBe("Published");
@@ -255,6 +255,33 @@ it("can be run again without changing anything", async () => {
       )
     ).rows[0];
   const before = await snapshot();
-  await run099();
+  await run108();
   expect(await snapshot()).toEqual(before);
+});
+it("keeps notification links that other migrations added (102-104)", async () => {
+  // Simulate main's 103 adding its links the same way it does live.
+  await db.exec(`DO $$
+DECLARE rule text;
+BEGIN
+ SELECT pg_get_expr(conbin,conrelid) INTO rule FROM pg_constraint WHERE conrelid='public.bfe_notifications'::regclass AND conname='bfe_notifications_path_check';
+ ALTER TABLE public.bfe_notifications DROP CONSTRAINT bfe_notifications_path_check;
+ EXECUTE 'ALTER TABLE public.bfe_notifications ADD CONSTRAINT bfe_notifications_path_check CHECK (path IN (''/board/requests'',''/services/team-requests'') OR ('||rule||'))';
+END;$$`);
+  await run108();
+  const insert = (path: string) =>
+    db.query(
+      "INSERT INTO bfe_notifications(recipient_id,kind,title,body,path,event_key) VALUES($1,'community','Synthetic','Synthetic notice',$2,$3)",
+      [resident, path, "synthetic:" + crypto.randomUUID()],
+    );
+  for (const path of [
+    "/board/requests",
+    "/services/team-requests",
+    "/office/review/carpools",
+    "/directory/transport",
+    "/services/requests",
+  ])
+    await insert(path);
+  await expect(insert("/not-an-app-page")).rejects.toThrow(
+    "bfe_notifications_path_check",
+  );
 });

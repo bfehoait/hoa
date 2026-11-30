@@ -1,5 +1,10 @@
--- Owner-run after 098 (096 and 097 are not required; see the trigger and
--- pending-carpool steps at the end). Owner request, 26 November 2026: carpools never need
+-- Owner-run after 107 (needs 098; 096 and 097 are not required; see the
+-- trigger and pending-carpool steps at the end). Renumbered from 099 on
+-- 30 November 2026 to avoid main's 099_excel_pass_workflows; the owner
+-- already applied the earlier 099 text live, and rerunning this is safe.
+-- The notification path step now only ADDS its links to the current list,
+-- like 102-104; the earlier text replaced the whole list and could drop links
+-- that 102-104 added. Owner request, 26 November 2026: carpools never need
 -- admin approval. A carpool appears for other homeowners (and renters) as soon
 -- as it is posted. Admins are notified of every carpool so the office keeps a
 -- history of who offered or asked for a ride; the notice is informational
@@ -22,12 +27,22 @@
 BEGIN;
 SET LOCAL lock_timeout='5s'; SET LOCAL statement_timeout='30s';
 
--- Admin carpool notices open the office carpool history.
-ALTER TABLE public.bfe_notifications DROP CONSTRAINT IF EXISTS bfe_notifications_path_check;
-ALTER TABLE public.bfe_notifications ADD CONSTRAINT bfe_notifications_path_check
- CHECK(path IN ('/services/requests','/office/requests','/more/profile',
- '/developer/access','/more/notifications','/more/transport','/driver/dispatch','/account',
- '/office/documents','/more/documents','/directory/transport','/office/review/carpools'));
+-- Admin carpool notices open the office carpool history; residents' open
+-- Carpool. Only ADD the links that are missing, keeping every link already
+-- allowed (as 102-104 do), so no other notification is blocked.
+DO $$
+DECLARE rule text; missing text[];
+BEGIN
+ SELECT pg_get_expr(conbin,conrelid) INTO rule FROM pg_constraint
+ WHERE conrelid='public.bfe_notifications'::regclass AND conname='bfe_notifications_path_check';
+ IF rule IS NULL THEN RAISE EXCEPTION 'Review the notification path policy before installing carpool notices.'; END IF;
+ SELECT array_agg(p) INTO missing FROM unnest(ARRAY['/directory/transport','/office/review/carpools']) p
+ WHERE position(''''||p||'''' IN rule)=0;
+ IF missing IS NOT NULL THEN
+  ALTER TABLE public.bfe_notifications DROP CONSTRAINT bfe_notifications_path_check;
+  EXECUTE format('ALTER TABLE public.bfe_notifications ADD CONSTRAINT bfe_notifications_path_check CHECK (path = ANY (%L::text[]) OR (%s))',missing,rule);
+ END IF;
+END;$$;
 
 CREATE OR REPLACE FUNCTION public.bfe_carpool_auto_publish() RETURNS trigger
 LANGUAGE plpgsql SET search_path='' AS $$

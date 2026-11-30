@@ -80,7 +80,7 @@ export default function Office() {
     if (path === "shuttle") return <Shuttle />;
     const [desk, module] = path.split("/");
     if (desk === "review" && Object.hasOwn(featureReviewCapabilities, module)) {
-      // Carpools are posted without approval (migrations 096-099), so their
+      // Carpools are posted without approval (migrations 096-098 and 108), so their
       // desk is the full history only, with no pending-review view.
       const carpools = module === "carpools";
       const history = carpools || params.get("history") === "1";
