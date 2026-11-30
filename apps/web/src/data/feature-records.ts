@@ -1,5 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { featureDashboardSchema } from "../../../../packages/shared/src/feature-records";
+import {
+  constraintErrorMessage,
+  permissionErrorMessage,
+} from "../../../../packages/shared/src/server-errors";
 import { makeClient, useAuth } from "./auth";
 export async function featureRpc(name: string, args: Record<string, unknown>) {
   const client = makeClient();
@@ -18,10 +22,12 @@ export async function featureRpc(name: string, args: Record<string, unknown>) {
       throw new Error(
         "This service is not available yet. Contact the HOA office for help.",
       );
+    // Show the server's plain reason instead of one generic sentence; raw
+    // database errors stay hidden (see server-errors.ts).
     if (error.code === "42501")
-      throw new Error(
-        "This action is not available for your account. Contact the HOA office for help.",
-      );
+      throw new Error(permissionErrorMessage(error.message));
+    if (error.code === "23514")
+      throw new Error(constraintErrorMessage(error.message));
     if (error.code === "40001")
       throw new Error("This record changed. Refresh before retrying.");
     throw new Error(
