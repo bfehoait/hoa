@@ -1249,6 +1249,68 @@ test.describe("consistent workspace UI and configurable tabs", () => {
     expect(state.lastKind).toBe("role");
     expect(state.lastSubject).toBe("security");
   });
+  test("role defaults show the access the role already has, not blanks", async ({
+    page,
+  }) => {
+    const none = {
+      view: false,
+      create: false,
+      reply: false,
+      status: false,
+      assign: false,
+      publish: false,
+      approve: false,
+      export: false,
+      manage: false,
+    };
+    await workspaceAccessMock(page, {
+      groupEffective: {
+        "requests:own": { ...none, view: true, create: true, reply: true },
+        "finance:own": { ...none, view: true },
+        "calendar:own": none,
+      },
+    });
+    await login(page);
+    await page.goto("/developer/access?accessTab=defaults");
+    const panel = page
+      .getByRole("region", { name: "Workspace access" })
+      .filter({ visible: true });
+    await panel.getByLabel("Role", { exact: true }).selectOption("homeowner");
+    await expect(panel).toContainText("what this role gives on its own");
+    const helpdesk = panel.getByRole("region", {
+      name: "Homeowner / renter: Helpdesk",
+      exact: true,
+    });
+    await expect(helpdesk).toContainText(
+      "Built-in default: Custom (1 of 3 actions allowed)",
+    );
+    await expect(
+      helpdesk.getByRole("switch", { name: / Tab visibility$/ }),
+    ).toBeChecked();
+    await expect(
+      helpdesk.getByRole("checkbox", { name: / Reply$/ }),
+    ).toBeChecked();
+    await expect(
+      helpdesk.getByRole("checkbox", { name: / Change status$/ }),
+    ).not.toBeChecked();
+    const finance = panel.getByRole("region", {
+      name: "Homeowner / renter: Finance",
+      exact: true,
+    });
+    await expect(finance).toContainText("Built-in default: View only");
+    await expect(
+      finance.getByRole("switch", { name: / Tab visibility$/ }),
+    ).toBeChecked();
+    const calendar = panel.getByRole("region", {
+      name: "Homeowner / renter: Facilities & calendar",
+      exact: true,
+    });
+    await expect(calendar).toContainText("Built-in default: No access");
+    await expect(
+      calendar.getByRole("switch", { name: / Tab visibility$/ }),
+    ).not.toBeChecked();
+    await expect(calendar.getByText("Off", { exact: true })).toBeVisible();
+  });
 });
 test.describe("developer account interface preview", () => {
   test.skip(!configured);
@@ -5001,12 +5063,15 @@ async function workspaceAccessMock(
     auditRole,
     calendarVisible = false,
     readOnly = false,
+    groupEffective = null,
   }: {
     missing?: boolean;
     targetRoles?: string[];
     auditRole?: string;
     calendarVisible?: boolean;
     readOnly?: boolean;
+    // Group access reported by migration 106; null mimics a server without it.
+    groupEffective?: Record<string, Record<string, boolean>> | null;
   } = {},
 ) {
   await page.route("**/*", (route) =>
@@ -5069,7 +5134,7 @@ async function workspaceAccessMock(
               ),
             },
           }
-        : null,
+        : groupEffective,
     roles: kind === "user" ? targetRoles : [],
     manager: state.manager,
     sources: [],

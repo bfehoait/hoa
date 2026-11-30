@@ -108,6 +108,39 @@ fixtures, logs or screenshots.
   Do not rerun migrations from an old pending checklist without checking status.
 - Reservation fee credit versus an extra charge remains an HOA policy question.
   Do not silently default it into a duplicate charge or assume it is waived.
+- Accurate Group defaults (30 November 2026): owner runs prepared migration
+  106 after 105. `bfe_access_editor` now also reports, for a role or
+  committee, what that group alone gives per page and action (new
+  `bfe_group_can` / `bfe_group_base_can`, mirroring 105's `bfe_can_for`:
+  page rule, action rule, then the pre-105 check with 023 built-in access).
+  Committees report only pages they set. Keep `bfe_group_can` in step with
+  `bfe_can_for`; `supabase/tests/group-default-access.test.ts` compares them.
+  Frontend: Group defaults labels each page "Built-in default" / "Custom
+  default" / "Not set by this committee" with the access summary; switches
+  and action checkboxes then reflect that access. Without 106 the screen
+  behaves as before. No BFE redeployment.
+- Renter listings (30 November 2026, owner decision): owner runs prepared
+  migration 107 after 106. Renters may view and create their own Livelihood
+  listings like homeowners; Finance statements stay homeowner-only (061's
+  household-lot Finance access is unchanged). 107 edits the one homeowner
+  Livelihood clause in the installed `bfe_legacy_can_for` in place (like
+  045/061; stops unless exactly one clause is found; rerun-safe) and corrects
+  106's `bfe_group_base_can`, which had missed 045's resident own Property
+  view/create. Later migrations that fingerprint `bfe_legacy_can_for` must
+  accept the 107 text. No BFE redeployment. Owner applied 106 and 107 on
+  30 November 2026 in the project used for the carpool work; post-check all
+  true, mismatches 0. An earlier 106 run probably went to another project;
+  confirm which project is live and keep projects in step.
+- 073 applied (30 November 2026) in the project used for 106/107 and the
+  carpool work, which did not have it despite the 25 November note below
+  (that run probably went to another project). 073 is now required on main:
+  101's `bfe_excel_carpool_dashboard`, used for every Carpool list, reads
+  `audiences` and `bfe_publication_audience_matches`. Readiness check all
+  true (no later migration redefines 073's functions). Afterwards a one-time
+  update widened current auto-published carpools to homeowner+renter with an
+  "Audience selected" audit note (office-published carpools unchanged).
+  Post-check: audiences column and audience check installed; renters and
+  homeowners each see 2 current carpools; published records unchanged (16).
 - Carpools for renters (25 November 2026): owner runs prepared migration 098
   after 097. The live database was found not to have 073 (no `audiences`
   column), so 096's trigger made qualifying carpool posts fail; 098 fixes this
