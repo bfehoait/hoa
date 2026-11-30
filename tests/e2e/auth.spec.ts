@@ -258,6 +258,35 @@ test.describe("member access and service entry points", () => {
       page.getByRole("radio", { name: "Manage", exact: true }),
     ).toHaveCount(0);
   });
+  test("Super Admin members show full access instead of page switches", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page, { targetRoles: ["super_admin"] });
+    await login(page);
+    await page.goto("/developer/access");
+    const member = page.getByRole("button", { name: /Sample Staff/ });
+    await expect(member).toContainText("Super Admin");
+    await member.click();
+    const explanation = page.getByRole("region", {
+      name: "Super Admin access",
+    });
+    await expect(explanation).toContainText(
+      "every office and resident feature",
+    );
+    await expect(explanation).toContainText(
+      "Only a Developer can give or remove the Super Admin role.",
+    );
+    await expect(
+      page.getByRole("switch", { name: / Tab visibility$/ }),
+    ).toHaveCount(0);
+    // The signed-in account here is a Developer, so Super Admin is offered.
+    await page.getByRole("tab", { name: "Role & status", exact: true }).click();
+    await expect(
+      page.locator("#access-primary").locator("option", {
+        hasText: "Super Admin",
+      }),
+    ).toHaveCount(1);
+  });
   test("workspace access presents Developer recovery first and keeps references read-only", async ({
     page,
   }) => {

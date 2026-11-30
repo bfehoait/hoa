@@ -92,6 +92,7 @@ const roleLabels: Record<string, string> = {
   finance: "Finance",
   grievance: "Grievance",
   maintenance: "Maintenance",
+  super_admin: "Super Admin",
 };
 export default function TabAccess({
   member,
@@ -155,7 +156,8 @@ export default function TabAccess({
             >
               {(kind === "role"
                 ? roles
-                    .filter((r) => r !== "developer")
+                    // Super Admin has every feature; defaults cannot limit it.
+                    .filter((r) => r !== "developer" && r !== "super_admin")
                     .map((r) => [r, roleLabels[r] ?? r])
                 : committees
               ).map(([id, name]) => (
@@ -296,6 +298,29 @@ function WorkspaceEditor({
   const data = query.data,
     current = draft ?? data.snapshot,
     developer = kind === "user" && data.roles.includes("developer");
+  // Migration 109: page and action rules never limit a Super Admin, so this
+  // editor would have no effect. Explain instead of offering switches.
+  if (kind === "user" && !developer && data.roles.includes("super_admin"))
+    return (
+      <section
+        className={styles.protectedPanel}
+        aria-label="Super Admin access"
+      >
+        <ProtectedIcon size={28} aria-hidden="true" />
+        <div>
+          <h3>Super Admin</h3>
+          <p>
+            This member can use every office and resident feature and manage
+            other members&apos; roles and permissions. Page and action
+            restrictions don&apos;t apply to them.
+          </p>
+          <p>
+            Developer tools and Developer accounts stay protected. Only a
+            Developer can give or remove the Super Admin role.
+          </p>
+        </div>
+      </section>
+    );
   const held = kind === "role" ? [subject] : data.roles;
   const actorDeveloper =
     !!auth.member &&

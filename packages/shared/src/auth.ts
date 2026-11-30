@@ -30,6 +30,9 @@ export const roles = [
   "finance",
   "grievance",
   "maintenance",
+  // Every office and resident feature; only a Developer may assign it
+  // (migration 109). Not a Developer: technical tools stay protected.
+  "super_admin",
 ] as const;
 export type MemberRole = (typeof roles)[number];
 // Office roles limited to one area. Like the server, they include the office
@@ -55,8 +58,11 @@ export function memberRoles(member: AuthMember): MemberRole[] {
   const assigned = [
     ...new Set([member.role, ...(member.extra_roles ?? [])]),
   ].filter((role): role is MemberRole => roles.some((known) => known === role));
-  return assigned.some((role) =>
-    officeAreaRoles.some((area) => area === role),
+  // Like the server (095, 109), office area roles and Super Admin include
+  // the office admin role.
+  return assigned.some(
+    (role) =>
+      role === "super_admin" || officeAreaRoles.some((area) => area === role),
   ) && !assigned.includes("admin")
     ? [...assigned, "admin"]
     : assigned;

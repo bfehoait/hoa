@@ -27,7 +27,8 @@ import {
   accessActions,
   accessScopes,
 } from "../../../../../packages/shared/src/permissions";
-import { roles } from "../../../../../packages/shared/src/auth";
+import { roles, memberRoles } from "../../../../../packages/shared/src/auth";
+import { useAuth } from "../../data/auth";
 import styles from "./AccessManager.module.css";
 import TabAccess from "./TabAccess";
 import DeleteAccount from "../office/DeleteAccount";
@@ -57,6 +58,7 @@ function roleName(role: string) {
     finance: "Finance",
     grievance: "Grievance",
     maintenance: "Maintenance",
+    super_admin: "Super Admin",
   };
   return labels[role] ?? role;
 }
@@ -420,6 +422,14 @@ function MemberAccessEditor({
   const [error, setError] = useState<Error | null>(null);
   const actions = useAccessControlActions();
   const assignments = useMemberAssignments(member.user_id);
+  const auth = useAuth();
+  // Only a Developer may give or remove Super Admin (the server enforces this,
+  // migration 109). Others still see it when this member already has it.
+  const assignable = (role: string) =>
+    role !== "super_admin" ||
+    (!!auth.member && memberRoles(auth.member).includes("developer")) ||
+    member.role === "super_admin" ||
+    (member.extra_roles ?? []).includes("super_admin");
   const busy =
     actions.roles.isPending ||
     actions.grant.isPending ||
@@ -507,6 +517,8 @@ function MemberAccessEditor({
     grievance:
       "Handles Violation or Complaint and Concern and Suggestion requests in the office Helpdesk.",
     maintenance: "Handles Maintenance Issue requests in the office Helpdesk.",
+    super_admin:
+      "Can use every office and resident feature and manage other members' roles and permissions. Individual restrictions don't apply. Developer tools and Developer accounts stay protected. Only a Developer can give or remove this role.",
   };
   function review(event: FormEvent, kind: string) {
     event.preventDefault();
@@ -671,7 +683,7 @@ function MemberAccessEditor({
                 onChange={(event) => setPrimary(event.target.value)}
               >
                 {roles
-                  .filter((role) => role !== "developer")
+                  .filter((role) => role !== "developer" && assignable(role))
                   .map((role) => (
                     <option value={role} key={role}>
                       {roleName(role)}
@@ -719,7 +731,7 @@ function MemberAccessEditor({
               </p>
               <fieldset className={styles.roles}>
                 <legend>Additional roles</legend>
-                {roles.map((role) => (
+                {roles.filter(assignable).map((role) => (
                   <label key={role}>
                     <input
                       type="checkbox"
