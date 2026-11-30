@@ -127,7 +127,10 @@ fixtures, logs or screenshots.
   045/061; stops unless exactly one clause is found; rerun-safe) and corrects
   106's `bfe_group_base_can`, which had missed 045's resident own Property
   view/create. Later migrations that fingerprint `bfe_legacy_can_for` must
-  accept the 107 text. No BFE redeployment.
+  accept the 107 text. No BFE redeployment. Owner applied 106 and 107 on
+  30 November 2026 in the project used for the carpool work; post-check all
+  true, mismatches 0. An earlier 106 run probably went to another project;
+  confirm which project is live and keep projects in step.
 - Carpools for renters (25 November 2026): owner runs prepared migration 098
   after 097. The live database was found not to have 073 (no `audiences`
   column), so 096's trigger made qualifying carpool posts fail; 098 fixes this
