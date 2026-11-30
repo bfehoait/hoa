@@ -424,12 +424,13 @@ function MemberAccessEditor({
   const assignments = useMemberAssignments(member.user_id);
   const auth = useAuth();
   // Only a Developer may give or remove Super Admin (the server enforces this,
-  // migration 109). Others still see it when this member already has it.
-  const assignable = (role: string) =>
-    role !== "super_admin" ||
-    (!!auth.member && memberRoles(auth.member).includes("developer")) ||
-    member.role === "super_admin" ||
-    (member.extra_roles ?? []).includes("super_admin");
+  // migration 109). Others see it greyed out and labelled, so they know it
+  // exists and who can give it.
+  const actorDeveloper =
+    !!auth.member && memberRoles(auth.member).includes("developer");
+  const locked = (role: string) => role === "super_admin" && !actorDeveloper;
+  const roleLabel = (role: string) =>
+    roleName(role) + (locked(role) ? " (Developer only)" : "");
   const busy =
     actions.roles.isPending ||
     actions.grant.isPending ||
@@ -683,10 +684,10 @@ function MemberAccessEditor({
                 onChange={(event) => setPrimary(event.target.value)}
               >
                 {roles
-                  .filter((role) => role !== "developer" && assignable(role))
+                  .filter((role) => role !== "developer")
                   .map((role) => (
-                    <option value={role} key={role}>
-                      {roleName(role)}
+                    <option value={role} key={role} disabled={locked(role)}>
+                      {roleLabel(role)}
                     </option>
                   ))}
               </select>
@@ -731,11 +732,12 @@ function MemberAccessEditor({
               </p>
               <fieldset className={styles.roles}>
                 <legend>Additional roles</legend>
-                {roles.filter(assignable).map((role) => (
+                {roles.map((role) => (
                   <label key={role}>
                     <input
                       type="checkbox"
                       checked={extra.includes(role)}
+                      disabled={locked(role)}
                       onChange={(event) =>
                         setExtra(
                           event.target.checked
@@ -744,7 +746,7 @@ function MemberAccessEditor({
                         )
                       }
                     />
-                    {roleName(role)}
+                    {roleLabel(role)}
                   </label>
                 ))}
               </fieldset>

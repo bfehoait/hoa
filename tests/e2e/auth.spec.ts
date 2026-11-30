@@ -287,6 +287,35 @@ test.describe("member access and service entry points", () => {
       }),
     ).toHaveCount(1);
   });
+  test("Office admins see Super Admin greyed out as Developer only", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page, {
+      auditRole: "admin",
+      accessManager: true,
+      targetRoles: ["admin"],
+    });
+    await login(page);
+    await page.goto("/office/access");
+    await page.getByRole("button", { name: /Sample Staff/ }).click();
+    await page.getByRole("tab", { name: "Role & status", exact: true }).click();
+    const option = page
+      .locator("#access-primary")
+      .locator("option", { hasText: "Super Admin (Developer only)" });
+    await expect(option).toHaveCount(1);
+    await expect(option).toBeDisabled();
+    await page.getByText(/^Additional roles \(/).click();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Super Admin (Developer only)",
+        exact: true,
+      }),
+    ).toBeDisabled();
+    // Other roles stay selectable.
+    await expect(
+      page.locator("#access-primary").locator("option", { hasText: "Renter" }),
+    ).toBeEnabled();
+  });
   test("workspace access presents Developer recovery first and keeps references read-only", async ({
     page,
   }) => {
@@ -1958,6 +1987,8 @@ const baseMember = {
 type Options = {
   accounts?: boolean;
   developerControl?: boolean;
+  // A non-Developer allowed to manage other members' access.
+  accessManager?: boolean;
   slowProfile?: boolean;
   seedRequest?: boolean;
   permissions?: Array<{ module: string; action: string; scope: string }>;
@@ -2291,6 +2322,7 @@ async function api(page: Page, options: Options = {}) {
       return reply({
         version: 1,
         developer_control: options.developerControl ?? false,
+        ...(options.accessManager ? { access_manager: true } : {}),
         committees: [],
         tab_modes: options.tabModes ?? [],
         capabilities:
@@ -5093,12 +5125,14 @@ async function workspaceAccessMock(
     calendarVisible = false,
     readOnly = false,
     groupEffective = null,
+    accessManager = false,
   }: {
     missing?: boolean;
     targetRoles?: string[];
     auditRole?: string;
     calendarVisible?: boolean;
     readOnly?: boolean;
+    accessManager?: boolean;
     // Group access reported by migration 106; null mimics a server without it.
     groupEffective?: Record<string, Record<string, boolean>> | null;
   } = {},
@@ -5120,6 +5154,7 @@ async function workspaceAccessMock(
         )
       : [],
     developerControl: !auditRole || auditRole === "developer",
+    accessManager,
     permissions: auditRole
       ? accessModules.flatMap((module) =>
           accessScopes.flatMap((scope) =>
