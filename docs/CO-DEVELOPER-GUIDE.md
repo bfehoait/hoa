@@ -160,6 +160,21 @@ fixtures, logs or screenshots.
   retyped); stops unless each constraint exists with one role list;
   rerun-safe. Owner applied 111 live; post-check true for both. Any future
   new role must also be added to these constraints.
+- Security pass notices (30 November 2026, owner request): visitor and
+  delivery passes need no Office/Super Admin approval (already true since
+  main's 099: only gate passes need Office approval). Prepared migration 112
+  (owner-run after 111) adds a deferred trigger on `bfe_visitor_passes` that,
+  at commit, notifies every active Security account with security status
+  permission on association records when a resident creates a visitor or
+  small-delivery pass ("New visitor/delivery pass", resident, lot, visitor,
+  time window; path `/security/gate`, event `pass-security:<id>`). Gate
+  passes and Security's own walk-ins are not notified; Office admins and
+  Super Admins are not notified. The path check only gains `/security/gate`.
+  Frontend: `/security/gate` added to the notification allowlist (deploy it,
+  or Security's bell skips these notices). Live note (30 November): the
+  Security role had no pass permission by default; the owner set the role
+  default (Visitors & gate desk: page edit, status allow, create/approve
+  deny) so all Security accounts can accept passes. No BFE redeployment.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
   committee, what that group alone gives per page and action (new

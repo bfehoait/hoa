@@ -50,6 +50,8 @@ export const notificationSchema = z.object({
       "/directory/transport",
       // Carpool history notices for admins (migration 108, formerly 099).
       "/office/review/carpools",
+      // New visitor and delivery pass notices for Security (migration 112).
+      "/security/gate",
     ];
     if (
       !allowed.includes(url.pathname) &&
