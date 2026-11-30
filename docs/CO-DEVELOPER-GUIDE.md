@@ -108,6 +108,17 @@ fixtures, logs or screenshots.
   Do not rerun migrations from an old pending checklist without checking status.
 - Reservation fee credit versus an extra charge remains an HOA policy question.
   Do not silently default it into a duplicate charge or assume it is waived.
+- Accurate Group defaults (30 November 2026): owner runs prepared migration
+  106 after 105. `bfe_access_editor` now also reports, for a role or
+  committee, what that group alone gives per page and action (new
+  `bfe_group_can` / `bfe_group_base_can`, mirroring 105's `bfe_can_for`:
+  page rule, action rule, then the pre-105 check with 023 built-in access).
+  Committees report only pages they set. Keep `bfe_group_can` in step with
+  `bfe_can_for`; `supabase/tests/group-default-access.test.ts` compares them.
+  Frontend: Group defaults labels each page "Built-in default" / "Custom
+  default" / "Not set by this committee" with the access summary; switches
+  and action checkboxes then reflect that access. Without 106 the screen
+  behaves as before. No BFE redeployment.
 - Carpools for renters (25 November 2026): owner runs prepared migration 098
   after 097. The live database was found not to have 073 (no `audiences`
   column), so 096's trigger made qualifying carpool posts fail; 098 fixes this

@@ -543,7 +543,11 @@ function WorkspaceEditor({
           ? "Developer access is protected. Select another workspace to view its permissions for reference."
           : kind === "user"
             ? "Choose a workspace. Turn a page on so this person can open it, then tick the actions they may use."
-            : "These defaults apply to this role or committee. Individual overrides and explicit restrictions still apply."}{" "}
+            : data.effective
+              ? kind === "role"
+                ? "Switches and checkboxes show what this role gives on its own: its saved defaults, or its built-in access. Individual overrides, committees and explicit restrictions still apply to each person."
+                : "Switches and checkboxes show what this committee gives its members. Pages it doesn't set keep the access members get elsewhere."
+              : "These defaults apply to this role or committee. Individual overrides and explicit restrictions still apply."}{" "}
         {!developer && "Review and save to apply changes."}
       </p>
       <details className={styles.ruleGuide}>
@@ -721,9 +725,24 @@ function WorkspaceEditor({
                           <p>
                             {kind === "user"
                               ? `Current: ${effectiveAccessSummary(module, effective)}`
-                              : rule
-                                ? "Custom default"
-                                : "Using defaults"}
+                              : !data.effective
+                                ? rule
+                                  ? "Custom default"
+                                  : "Using defaults"
+                                : // Migration 106 reports what this group
+                                  // alone gives, so show it like a person's.
+                                  `${
+                                    rule ||
+                                    current.actions.some(
+                                      (r) =>
+                                        r.module === module &&
+                                        r.scope === group.scope,
+                                    )
+                                      ? "Custom default"
+                                      : kind === "committee"
+                                        ? "Not set by this committee"
+                                        : "Built-in default"
+                                  }${effective ? ": " + effectiveAccessSummary(module, effective) : ""}`}
                           </p>
                           {kind === "user" && sources.length > 0 && (
                             <p className={styles.sourceLine}>
@@ -796,7 +815,9 @@ function WorkspaceEditor({
                               />
                               <span>
                                 {checks.view === undefined
-                                  ? "Not reported"
+                                  ? kind === "committee" && data.effective
+                                    ? "Not set"
+                                    : "Not reported"
                                   : checks.view
                                     ? "On"
                                     : "Off"}
