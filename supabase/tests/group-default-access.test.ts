@@ -1,7 +1,7 @@
 import { PGlite } from "@electric-sql/pglite";
 import { readFile } from "node:fs/promises";
 import { beforeAll, afterAll, it, expect } from "vitest";
-// Migration 106: Group defaults report what a role or committee alone gives,
+// Migrations 106-107: Group defaults report what a role or committee alone gives,
 // matching the real permission check (bfe_can_for, 105) for single-role
 // members. Database setup follows excel-workflows.test.ts (through 105).
 const db = new PGlite();
@@ -105,8 +105,11 @@ beforeAll(async () => {
     "202611260103_excel_helpdesk_routes.sql",
     "202611260104_excel_property_clearances.sql",
     "202611090023_resident_service_access.sql",
+    // Live base access also includes 045 (residents: own Property view/create).
+    "202611100045_resident_property_requests.sql",
     "202611270105_workspace_access_editor.sql",
     "202611300106_group_default_effective_access.sql",
+    "202611300107_renter_listings_group_defaults.sql",
   ].sort((a, b) => Number(a.slice(8, 12)) - Number(b.slice(8, 12)))) {
     const sql = await readFile(
       new URL("../migrations/" + file, import.meta.url),
@@ -272,4 +275,58 @@ it("still reports people as before and requires an access manager", async () => 
   await expect(
     as(resident, "bfe_access_editor('role','homeowner')"),
   ).rejects.toThrow("Access manager permission required.");
+});
+it("lets renters post their own listings like homeowners, but not see Finance (107)", async () => {
+  const renter = (await editor("role", "renter"))!.effective!;
+  const home = (await editor("role", "homeowner"))!.effective!;
+  for (const level of [renter, home]) {
+    expect(level["livelihood:own"]).toMatchObject({
+      view: true,
+      create: true,
+      status: false,
+      publish: false,
+    });
+    // 045: residents can request Property changes for their household.
+    expect(level["property:own"]).toMatchObject({ view: true, create: true });
+  }
+  expect(home["finance:own"].view).toBe(true);
+  expect(renter["finance:own"].view).toBe(false);
+  // The real check agrees for an actual renter account.
+  const user = "84000000-0000-4000-8000-000000000001";
+  await db.query("INSERT INTO auth.users VALUES($1)", [user]);
+  await db.query(
+    "INSERT INTO members(id,user_id,name,role) VALUES('renter-107',$1,'Synthetic renter','renter')",
+    [user],
+  );
+  const can = async (module: string, action: string) =>
+    (
+      await db.query<{ ok: boolean }>(
+        "SELECT bfe_can_for($1,$2,$3,'own') AS ok",
+        [user, module, action],
+      )
+    ).rows[0].ok;
+  expect(await can("livelihood", "create")).toBe(true);
+  expect(await can("finance", "view")).toBe(false);
+});
+it("can run 107 again without changing anything", async () => {
+  const source = async () =>
+    (
+      await db.query<{ src: string }>(
+        "SELECT prosrc AS src FROM pg_proc WHERE oid=to_regprocedure('public.bfe_legacy_can_for(uuid,text,text,text)')",
+      )
+    ).rows[0].src;
+  const before = await source();
+  expect(before).toContain(
+    "ARRAY['homeowner','renter']::text[] AND p_module='livelihood'",
+  );
+  await db.exec(
+    await readFile(
+      new URL(
+        "../migrations/202611300107_renter_listings_group_defaults.sql",
+        import.meta.url,
+      ),
+      "utf8",
+    ),
+  );
+  expect(await source()).toBe(before);
 });

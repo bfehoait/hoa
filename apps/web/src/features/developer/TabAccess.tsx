@@ -674,9 +674,10 @@ function WorkspaceEditor({
             <div>
               {group.id === "home" && (
                 <p className={styles.note} style={{ padding: "0 16px" }}>
-                  Homeowners can submit requests and listings for review where
-                  allowed. Submission does not grant publishing permission.
-                  Carpool follows its existing automatic publishing rule.
+                  Homeowners and renters can submit requests and listings for
+                  review where allowed. Submission does not grant publishing
+                  permission. Carpool follows its existing automatic publishing
+                  rule.
                 </p>
               )}
               {group.id === "published" && (
