@@ -193,6 +193,31 @@ fixtures, logs or screenshots.
   "Audience selected" audit note (office-published carpools unchanged).
   Post-check: audiences column and audience check installed; renters and
   homeowners each see 2 current carpools; published records unchanged (16).
+- Carpool admin notice, no approval (26 November 2026): owner runs prepared
+  migration 108 (renumbered from 099 to avoid main's 099_excel_pass_workflows;
+  run after 107, needs 098). 108 only adds its notification links to the
+  current path check (like 102-104) instead of replacing the list. Every carpool post notifies
+  active admins (not the poster) with poster name/unit, offer or request,
+  title and departure date, linking to `/office/review/carpools`; admins get
+  this instead of the resident notice. A carpool can no longer wait for office
+  approval: no consent or a date outside today to +1 year is refused with a
+  message (previously left Submitted). The live readiness check found the 096
+  triggers missing (096/097 never ran live; 098 only replaced functions), so
+  carpools were still waiting for approval. 099 therefore (re)creates both
+  triggers and publishes carpools still waiting with consent and a date from
+  today to +1 year (homeowner+renter, no notifications), like 097. 096 and
+  097 do not need to be run. Owner applied the earlier 099 text live on 26 November 2026 (108 need
+  not be rerun);
+  post-check true (4 carpools published, 1 left waiting). 073 was applied there
+  on 30 November 2026 (see the 073 entry), so renters see carpools.
+  Other homeowners/renters are told "A neighbour is offering a carpool" or
+  "A neighbour needs a carpool" with title and departure date.
+  Frontend: carpools are removed from the office approvals inbox and badge
+  counts; the office carpool page is history only (no pending toggle, no
+  "Review submission"; only "Withdraw carpool" on a published one); form
+  limits the date range; notification allowlist adds `/office/review/carpools`. Deploy the
+  frontend together with the carpool migration (otherwise admin notices are skipped in the
+  bell). No BFE redeployment.
 - Carpools for renters (25 November 2026): owner runs prepared migration 098
   after 097. The live database was found not to have 073 (no `audiences`
   column), so 096's trigger made qualifying carpool posts fail; 098 fixes this

@@ -167,6 +167,21 @@ for (const width of [360, 1280])
         await page.goto(route);
         await expect(page.locator("h1")).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
+        // Resident pages fade in for 220 ms (AppShell route transition).
+        // Measuring contrast mid-fade reads partly transparent text, so wait
+        // for running animations to finish first. Endless ones (loading
+        // shimmers, spinners) never finish, so they are skipped.
+        await page.evaluate(() =>
+          Promise.all(
+            document
+              .getAnimations()
+              .filter(
+                (animation) =>
+                  animation.effect?.getComputedTiming().iterations !== Infinity,
+              )
+              .map((animation) => animation.finished.catch(() => undefined)),
+          ),
+        );
         expect(
           await page.evaluate(
             () => document.documentElement.scrollWidth <= innerWidth,
