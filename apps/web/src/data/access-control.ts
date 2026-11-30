@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { useAuth, makeClient } from "./auth";
 import { memberRoles } from "../../../../packages/shared/src/auth";
+import {
+  constraintErrorMessage,
+  permissionErrorMessage,
+} from "../../../../packages/shared/src/server-errors";
 import { usePermissions } from "./permissions";
 const accessMemberSchema = z.object({
   user_id: z.uuid(),
@@ -31,7 +35,9 @@ async function controlCall(
   const { data, error } = await client
     .rpc(name, args)
     .abortSignal(signal ?? new AbortController().signal);
-  if (error)
+  if (error) {
+    // Show the server's plain reason where it is safe to (server-errors.ts).
+    const refused = permissionErrorMessage(error.message);
     throw new Error(
       error.code === "40001"
         ? "This member changed. Reload the account before saving."
@@ -40,9 +46,16 @@ async function controlCall(
             ? "Role filtering needs database update 040. Choose All roles to use the existing search."
             : "Developer controls need database migration 004."
           : error.code === "42501"
-            ? "Developer control was not authorized. Refresh your membership."
-            : "The change could not be confirmed. Check the account and approval reference, then reload before retrying.",
+            ? refused.startsWith("This action is not available")
+              ? "Developer control was not authorized. Refresh your membership."
+              : refused
+            : error.code === "23514"
+              ? constraintErrorMessage(error.message)
+              : error.code === "22023"
+                ? error.message
+                : "The change could not be confirmed. Check the account and approval reference, then reload before retrying.",
     );
+  }
   return data;
 }
 export function useAccessMembers(search: string, page: number, role = "") {
