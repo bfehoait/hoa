@@ -125,6 +125,12 @@ fixtures, logs or screenshots.
   account creation. Frontend: role label/description; only Developers see it
   in role pickers; a Super Admin member shows an explanation panel instead of
   page switches. Account-integrity check passed. No BFE redeployment.
+  Owner applied 109 on 30 November 2026 in the project used for 073/106/107;
+  post-check 1-11 all true (role recognised, office admin, full-access rule,
+  access manager, no page restrictions, Super Admin and Developer guards on,
+  role assignable, document work/notices, internals not callable, technical
+  blocked); no Super Admins yet. A Developer assigns the role after the
+  frontend is deployed.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
   committee, what that group alone gives per page and action (new
