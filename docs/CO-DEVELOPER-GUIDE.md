@@ -147,7 +147,9 @@ fixtures, logs or screenshots.
   pickers show it greyed out for non-Developers; Group defaults lists Super
   Admin and shows an explanation panel instead of switches (the server
   refuses group defaults for it). Deploy order: 110 → bfe-create-account →
-  frontend.
+  frontend. Owner applied 110 on 30 November 2026 (same project as 109);
+  post-check 1-6 all true. bfe-create-account redeploy and frontend
+  deployment still pending at that time.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
   committee, what that group alone gives per page and action (new
