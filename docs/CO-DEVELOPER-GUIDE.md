@@ -175,6 +175,9 @@ fixtures, logs or screenshots.
   Security role had no pass permission by default; the owner set the role
   default (Visitors & gate desk: page edit, status allow, create/approve
   deny) so all Security accounts can accept passes. No BFE redeployment.
+  Owner applied 112 live on 30 November 2026 after the PR #30 frontend was
+  deployed; post-check: notice trigger on and gate-desk link allowed (true).
+  Security notices and acceptance still to be confirmed in the app.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
   committee, what that group alone gives per page and action (new
