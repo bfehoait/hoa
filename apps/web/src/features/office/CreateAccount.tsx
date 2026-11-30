@@ -4,6 +4,7 @@ import { z } from "zod";
 import { Plus, Eye, EyeOff } from "lucide-react";
 import { Button, Feedback, Field, Modal } from "../../components/UI";
 import { makeClient, useAuth } from "../../data/auth";
+import { memberRoles } from "../../../../../packages/shared/src/auth";
 import {
   manualAccountRoles,
   manualAccountRoleLabels,
@@ -107,6 +108,7 @@ function AccountForm({
   application?: RegistrationAccount;
 }) {
   const id = useId();
+  const auth = useAuth();
   const [requestId] = useState(() => crypto.randomUUID());
   const [name, setName] = useState(application?.name ?? "");
   const [email, setEmail] = useState(application?.email ?? "");
@@ -147,7 +149,13 @@ function AccountForm({
       "Reviews approved summaries and documents. Private records need separate permission.",
     security: "Handles gate and visitor duties within assigned permissions.",
     driver: "Handles assigned shuttle duties within transport permissions.",
+    super_admin:
+      "Can use every office and resident feature and manage other members' roles and permissions. Developer tools stay protected. Only a Developer can create this account.",
   };
+  // Only a Developer may create a Super Admin account (migration 110); others
+  // see it greyed out so they know it exists and who can create it.
+  const actorDeveloper =
+    !!auth.member && memberRoles(auth.member).includes("developer");
   async function submit() {
     if (busy || created) return;
     if (Object.values(lotParts).some(Boolean) && !unit) {
@@ -297,8 +305,15 @@ function AccountForm({
                       (value) => !application || value === application.role,
                     )
                     .map((value) => (
-                      <option key={value} value={value}>
+                      <option
+                        key={value}
+                        value={value}
+                        disabled={value === "super_admin" && !actorDeveloper}
+                      >
                         {manualAccountRoleLabels[value]}
+                        {value === "super_admin" && !actorDeveloper
+                          ? " (Developer only)"
+                          : ""}
                       </option>
                     ))}
                 </select>

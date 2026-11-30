@@ -133,7 +133,9 @@ export function accessGroups(
   const officeAssigned =
     recovery ||
     roles.some((r) =>
-      ["admin", "finance", "grievance", "maintenance"].includes(r),
+      ["admin", "finance", "grievance", "maintenance", "super_admin"].includes(
+        r,
+      ),
     ) ||
     kind === "committee";
   if (officeAssigned)

@@ -8,6 +8,9 @@ export const manualAccountRoles = [
   "board",
   "security",
   "driver",
+  // Only a Developer may create a Super Admin account; the server enforces
+  // this (migrations 109-110).
+  "super_admin",
 ] as const;
 export const manualAccountRoleLabels: Record<string, string> = {
   homeowner: "Homeowner",
@@ -16,6 +19,7 @@ export const manualAccountRoleLabels: Record<string, string> = {
   board: "Board member",
   security: "Security",
   driver: "Driver",
+  super_admin: "Super Admin",
 };
 export const manualAccountSchema = z
   .object({

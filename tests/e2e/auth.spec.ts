@@ -258,6 +258,92 @@ test.describe("member access and service entry points", () => {
       page.getByRole("radio", { name: "Manage", exact: true }),
     ).toHaveCount(0);
   });
+  test("Super Admin members show full access instead of page switches", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page, { targetRoles: ["super_admin"] });
+    await login(page);
+    await page.goto("/developer/access");
+    const member = page.getByRole("button", { name: /Sample Staff/ });
+    await expect(member).toContainText("Super Admin");
+    await member.click();
+    const explanation = page.getByRole("region", {
+      name: "Super Admin access",
+    });
+    await expect(explanation).toContainText(
+      "every office and resident feature",
+    );
+    await expect(explanation).toContainText(
+      "Only a Developer can give or remove the Super Admin role.",
+    );
+    await expect(
+      page.getByRole("switch", { name: / Tab visibility$/ }),
+    ).toHaveCount(0);
+    // The signed-in account here is a Developer, so Super Admin is offered.
+    await page.getByRole("tab", { name: "Role & status", exact: true }).click();
+    await expect(
+      page.locator("#access-primary").locator("option", {
+        hasText: "Super Admin",
+      }),
+    ).toHaveCount(1);
+  });
+  test("Group defaults list Super Admin and explain it has every feature", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page);
+    await login(page);
+    await page.goto("/developer/access?accessTab=defaults");
+    const panel = page
+      .getByRole("region", { name: "Workspace access" })
+      .filter({ visible: true });
+    await panel
+      .getByLabel("Role", { exact: true })
+      .selectOption({ label: "Super Admin" });
+    const explanation = panel.getByRole("region", {
+      name: "Super Admin defaults",
+    });
+    await expect(explanation).toContainText(
+      "every office and resident feature",
+    );
+    await expect(explanation).toContainText("nothing to set here");
+    await expect(
+      panel.getByRole("switch", { name: / Tab visibility$/ }),
+    ).toHaveCount(0);
+    // Other roles still open the editor.
+    await panel
+      .getByLabel("Role", { exact: true })
+      .selectOption({ label: "Renter" });
+    await expect(explanation).toHaveCount(0);
+  });
+  test("Office admins see Super Admin greyed out as Developer only", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page, {
+      auditRole: "admin",
+      accessManager: true,
+      targetRoles: ["admin"],
+    });
+    await login(page);
+    await page.goto("/office/access");
+    await page.getByRole("button", { name: /Sample Staff/ }).click();
+    await page.getByRole("tab", { name: "Role & status", exact: true }).click();
+    const option = page
+      .locator("#access-primary")
+      .locator("option", { hasText: "Super Admin (Developer only)" });
+    await expect(option).toHaveCount(1);
+    await expect(option).toBeDisabled();
+    await page.getByText(/^Additional roles \(/).click();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Super Admin (Developer only)",
+        exact: true,
+      }),
+    ).toBeDisabled();
+    // Other roles stay selectable.
+    await expect(
+      page.locator("#access-primary").locator("option", { hasText: "Renter" }),
+    ).toBeEnabled();
+  });
   test("workspace access presents Developer recovery first and keeps references read-only", async ({
     page,
   }) => {
@@ -1929,6 +2015,8 @@ const baseMember = {
 type Options = {
   accounts?: boolean;
   developerControl?: boolean;
+  // A non-Developer allowed to manage other members' access.
+  accessManager?: boolean;
   slowProfile?: boolean;
   seedRequest?: boolean;
   permissions?: Array<{ module: string; action: string; scope: string }>;
@@ -2262,6 +2350,7 @@ async function api(page: Page, options: Options = {}) {
       return reply({
         version: 1,
         developer_control: options.developerControl ?? false,
+        ...(options.accessManager ? { access_manager: true } : {}),
         committees: [],
         tab_modes: options.tabModes ?? [],
         capabilities:
@@ -5064,12 +5153,14 @@ async function workspaceAccessMock(
     calendarVisible = false,
     readOnly = false,
     groupEffective = null,
+    accessManager = false,
   }: {
     missing?: boolean;
     targetRoles?: string[];
     auditRole?: string;
     calendarVisible?: boolean;
     readOnly?: boolean;
+    accessManager?: boolean;
     // Group access reported by migration 106; null mimics a server without it.
     groupEffective?: Record<string, Record<string, boolean>> | null;
   } = {},
@@ -5091,6 +5182,7 @@ async function workspaceAccessMock(
         )
       : [],
     developerControl: !auditRole || auditRole === "developer",
+    accessManager,
     permissions: auditRole
       ? accessModules.flatMap((module) =>
           accessScopes.flatMap((scope) =>
