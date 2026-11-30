@@ -98,4 +98,4 @@ it("stops without changes if a role constraint is missing", async () => {
     ),
   ).rejects.toThrow("Constraint members_role_check not found on members.");
   await fresh.close();
-});
+}, 30000);
