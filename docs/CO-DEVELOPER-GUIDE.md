@@ -150,6 +150,16 @@ fixtures, logs or screenshots.
   frontend. Owner applied 110 on 30 November 2026 (same project as 109);
   post-check 1-6 all true. bfe-create-account redeploy and frontend
   deployment still pending at that time.
+- Super Admin member role checks (30 November 2026): after 109/110, giving
+  Super Admin in Role & status failed ("The change could not be confirmed")
+  because the live `members` table has CHECK constraints
+  `members_role_check` and `members_extra_roles_check` that were created
+  outside these migrations and list allowed roles. Prepared migration 111
+  (owner-run after 110) adds `super_admin` to each constraint's own list,
+  keeping every role it already allows (read from the live definition, not
+  retyped); stops unless each constraint exists with one role list;
+  rerun-safe. Owner applied 111 live; post-check true for both. Any future
+  new role must also be added to these constraints.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
   committee, what that group alone gives per page and action (new
