@@ -287,6 +287,34 @@ test.describe("member access and service entry points", () => {
       }),
     ).toHaveCount(1);
   });
+  test("Group defaults list Super Admin and explain it has every feature", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page);
+    await login(page);
+    await page.goto("/developer/access?accessTab=defaults");
+    const panel = page
+      .getByRole("region", { name: "Workspace access" })
+      .filter({ visible: true });
+    await panel
+      .getByLabel("Role", { exact: true })
+      .selectOption({ label: "Super Admin" });
+    const explanation = panel.getByRole("region", {
+      name: "Super Admin defaults",
+    });
+    await expect(explanation).toContainText(
+      "every office and resident feature",
+    );
+    await expect(explanation).toContainText("nothing to set here");
+    await expect(
+      panel.getByRole("switch", { name: / Tab visibility$/ }),
+    ).toHaveCount(0);
+    // Other roles still open the editor.
+    await panel
+      .getByLabel("Role", { exact: true })
+      .selectOption({ label: "Renter" });
+    await expect(explanation).toHaveCount(0);
+  });
   test("Office admins see Super Admin greyed out as Developer only", async ({
     page,
   }) => {

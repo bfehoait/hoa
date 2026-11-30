@@ -131,6 +131,23 @@ fixtures, logs or screenshots.
   role assignable, document work/notices, internals not callable, technical
   blocked); no Super Admins yet. A Developer assigns the role after the
   frontend is deployed.
+- Super Admin in Create account and Group defaults (30 November 2026, owner
+  request): owner runs prepared migration 110 after 109, then **redeploys
+  bfe-create-account** with the regenerated
+  `docs/setup/bfe-create-account.editor.txt` (the shared role list now
+  includes `super_admin`). 110 edits the installed
+  `bfe_link_manual_auth_account` (025) in place: accepts `super_admin` and
+  refuses it unless the creating account is a Developer. This is needed
+  because the deferred Auth linking trigger runs without a signed-in user,
+  so 109's members guard does not cover it. Stops unless each edit point is
+  found exactly once; rerun-safe. Atomic linking, receipts, retries,
+  member_linked confirmation and the delegation ceiling are unchanged; 077's
+  confirmation relies on 109 recognising the role. Frontend: Create account
+  lists Super Admin (greyed out "Developer only" for others); Members role
+  pickers show it greyed out for non-Developers; Group defaults lists Super
+  Admin and shows an explanation panel instead of switches (the server
+  refuses group defaults for it). Deploy order: 110 → bfe-create-account →
+  frontend.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
   committee, what that group alone gives per page and action (new

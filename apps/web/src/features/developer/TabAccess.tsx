@@ -156,8 +156,7 @@ export default function TabAccess({
             >
               {(kind === "role"
                 ? roles
-                    // Super Admin has every feature; defaults cannot limit it.
-                    .filter((r) => r !== "developer" && r !== "super_admin")
+                    .filter((r) => r !== "developer")
                     .map((r) => [r, roleLabels[r] ?? r])
                 : committees
               ).map(([id, name]) => (
@@ -169,15 +168,40 @@ export default function TabAccess({
           </label>
         </div>
       )}
-      <WorkspaceEditor
-        key={member?.user_id ?? kind + subject}
-        kind={member ? "user" : kind}
-        subject={member?.user_id ?? subject}
-        onDirtyChange={reportDirty}
-        onPendingChange={onPendingChange}
-        footerTarget={footerTarget}
-        searchTarget={searchTarget}
-      />
+      {/* Super Admin has every feature and defaults cannot limit it (109),
+          so explain instead of offering switches the server would refuse. */}
+      {!member && kind === "role" && subject === "super_admin" ? (
+        <section
+          className={styles.protectedPanel}
+          aria-label="Super Admin defaults"
+        >
+          <ProtectedIcon size={28} aria-hidden="true" />
+          <div>
+            <h3>Super Admin</h3>
+            <p>
+              Super Admins can use every office and resident feature and manage
+              other members&apos; roles and permissions. Group defaults and
+              restrictions don&apos;t apply to them, so there is nothing to set
+              here.
+            </p>
+            <p>
+              Developer tools and Developer accounts stay protected. Only a
+              Developer can give or remove the Super Admin role, in Members →
+              Role &amp; status.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <WorkspaceEditor
+          key={member?.user_id ?? kind + subject}
+          kind={member ? "user" : kind}
+          subject={member?.user_id ?? subject}
+          onDirtyChange={reportDirty}
+          onPendingChange={onPendingChange}
+          footerTarget={footerTarget}
+          searchTarget={searchTarget}
+        />
+      )}
     </section>
   );
 }
