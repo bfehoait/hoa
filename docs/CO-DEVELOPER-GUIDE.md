@@ -131,6 +131,16 @@ fixtures, logs or screenshots.
   30 November 2026 in the project used for the carpool work; post-check all
   true, mismatches 0. An earlier 106 run probably went to another project;
   confirm which project is live and keep projects in step.
+- 073 applied (30 November 2026) in the project used for 106/107 and the
+  carpool work, which did not have it despite the 25 November note below
+  (that run probably went to another project). 073 is now required on main:
+  101's `bfe_excel_carpool_dashboard`, used for every Carpool list, reads
+  `audiences` and `bfe_publication_audience_matches`. Readiness check all
+  true (no later migration redefines 073's functions). Afterwards a one-time
+  update widened current auto-published carpools to homeowner+renter with an
+  "Audience selected" audit note (office-published carpools unchanged).
+  Post-check: audiences column and audience check installed; renters and
+  homeowners each see 2 current carpools; published records unchanged (16).
 - Carpools for renters (25 November 2026): owner runs prepared migration 098
   after 097. The live database was found not to have 073 (no `audiences`
   column), so 096's trigger made qualifying carpool posts fail; 098 fixes this
