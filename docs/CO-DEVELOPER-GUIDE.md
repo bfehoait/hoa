@@ -108,8 +108,95 @@ fixtures, logs or screenshots.
   Do not rerun migrations from an old pending checklist without checking status.
 - Reservation fee credit versus an extra charge remains an HOA policy question.
   Do not silently default it into a duplicate charge or assume it is waived.
+- Super Admin role (30 November 2026, owner decisions): owner runs prepared
+  migration 109 after 107 (needs 095, 105, 106; independent of 108). Role
+  `super_admin`: every office and resident feature on every page, action and
+  record type; individual/committee restrictions do not apply; Developer
+  technical tools and Developer accounts stay protected; manages Roles &
+  permissions automatically; only a Developer may give, remove or change it
+  (new members guard `bfe_guard_super_admin_members`, like the Developer
+  guard; a Super Admin's own profile edits are not blocked). On the server it
+  includes the office admin role (`bfe_roles_for`), like 095's area roles.
+  Copied with only role lists/checks widened: `bfe_assigned_roles_for`,
+  `bfe_roles_for`, `bfe_tab_mode_for` (095), `bfe_is_access_manager` (014),
+  `bfe_can_for` (105), `bfe_update_member_access`,
+  `bfe_filtered_access_members` and the four document-download functions
+  (095), `bfe_notify_admins` (093). Not offered as a group default or in
+  account creation. Frontend: role label/description; only Developers see it
+  in role pickers; a Super Admin member shows an explanation panel instead of
+  page switches. Account-integrity check passed. No BFE redeployment.
+  Owner applied 109 on 30 November 2026 in the project used for 073/106/107;
+  post-check 1-11 all true (role recognised, office admin, full-access rule,
+  access manager, no page restrictions, Super Admin and Developer guards on,
+  role assignable, document work/notices, internals not callable, technical
+  blocked); no Super Admins yet. A Developer assigns the role after the
+  frontend is deployed.
+- Super Admin in Create account and Group defaults (30 November 2026, owner
+  request): owner runs prepared migration 110 after 109, then **redeploys
+  bfe-create-account** with the regenerated
+  `docs/setup/bfe-create-account.editor.txt` (the shared role list now
+  includes `super_admin`). 110 edits the installed
+  `bfe_link_manual_auth_account` (025) in place: accepts `super_admin` and
+  refuses it unless the creating account is a Developer. This is needed
+  because the deferred Auth linking trigger runs without a signed-in user,
+  so 109's members guard does not cover it. Stops unless each edit point is
+  found exactly once; rerun-safe. Atomic linking, receipts, retries,
+  member_linked confirmation and the delegation ceiling are unchanged; 077's
+  confirmation relies on 109 recognising the role. Frontend: Create account
+  lists Super Admin (greyed out "Developer only" for others); Members role
+  pickers show it greyed out for non-Developers; Group defaults lists Super
+  Admin and shows an explanation panel instead of switches (the server
+  refuses group defaults for it). Deploy order: 110 → bfe-create-account →
+  frontend. Owner applied 110 on 30 November 2026 (same project as 109);
+  post-check 1-6 all true. bfe-create-account redeploy and frontend
+  deployment still pending at that time.
+- Super Admin member role checks (30 November 2026): after 109/110, giving
+  Super Admin in Role & status failed ("The change could not be confirmed")
+  because the live `members` table has CHECK constraints
+  `members_role_check` and `members_extra_roles_check` that were created
+  outside these migrations and list allowed roles. Prepared migration 111
+  (owner-run after 110) adds `super_admin` to each constraint's own list,
+  keeping every role it already allows (read from the live definition, not
+  retyped); stops unless each constraint exists with one role list;
+  rerun-safe. Owner applied 111 live; post-check true for both. Any future
+  new role must also be added to these constraints.
+- Accurate Group defaults (30 November 2026): owner runs prepared migration
+  106 after 105. `bfe_access_editor` now also reports, for a role or
+  committee, what that group alone gives per page and action (new
+  `bfe_group_can` / `bfe_group_base_can`, mirroring 105's `bfe_can_for`:
+  page rule, action rule, then the pre-105 check with 023 built-in access).
+  Committees report only pages they set. Keep `bfe_group_can` in step with
+  `bfe_can_for`; `supabase/tests/group-default-access.test.ts` compares them.
+  Frontend: Group defaults labels each page "Built-in default" / "Custom
+  default" / "Not set by this committee" with the access summary; switches
+  and action checkboxes then reflect that access. Without 106 the screen
+  behaves as before. No BFE redeployment.
+- Renter listings (30 November 2026, owner decision): owner runs prepared
+  migration 107 after 106. Renters may view and create their own Livelihood
+  listings like homeowners; Finance statements stay homeowner-only (061's
+  household-lot Finance access is unchanged). 107 edits the one homeowner
+  Livelihood clause in the installed `bfe_legacy_can_for` in place (like
+  045/061; stops unless exactly one clause is found; rerun-safe) and corrects
+  106's `bfe_group_base_can`, which had missed 045's resident own Property
+  view/create. Later migrations that fingerprint `bfe_legacy_can_for` must
+  accept the 107 text. No BFE redeployment. Owner applied 106 and 107 on
+  30 November 2026 in the project used for the carpool work; post-check all
+  true, mismatches 0. An earlier 106 run probably went to another project;
+  confirm which project is live and keep projects in step.
+- 073 applied (30 November 2026) in the project used for 106/107 and the
+  carpool work, which did not have it despite the 25 November note below
+  (that run probably went to another project). 073 is now required on main:
+  101's `bfe_excel_carpool_dashboard`, used for every Carpool list, reads
+  `audiences` and `bfe_publication_audience_matches`. Readiness check all
+  true (no later migration redefines 073's functions). Afterwards a one-time
+  update widened current auto-published carpools to homeowner+renter with an
+  "Audience selected" audit note (office-published carpools unchanged).
+  Post-check: audiences column and audience check installed; renters and
+  homeowners each see 2 current carpools; published records unchanged (16).
 - Carpool admin notice, no approval (26 November 2026): owner runs prepared
-  migration 099 after 098 (073 and 098 are live). Every carpool post notifies
+  migration 108 (renumbered from 099 to avoid main's 099_excel_pass_workflows;
+  run after 107, needs 098). 108 only adds its notification links to the
+  current path check (like 102-104) instead of replacing the list. Every carpool post notifies
   active admins (not the poster) with poster name/unit, offer or request,
   title and departure date, linking to `/office/review/carpools`; admins get
   this instead of the resident notice. A carpool can no longer wait for office
@@ -119,17 +206,17 @@ fixtures, logs or screenshots.
   carpools were still waiting for approval. 099 therefore (re)creates both
   triggers and publishes carpools still waiting with consent and a date from
   today to +1 year (homeowner+renter, no notifications), like 097. 096 and
-  097 do not need to be run. Owner applied 099 live on 26 November 2026;
-  post-check true (4 carpools published, 1 left waiting). That project has
-  no `audiences` column, so 073 must still be applied there for renters to
-  see carpools.
+  097 do not need to be run. Owner applied the earlier 099 text live on 26 November 2026 (108 need
+  not be rerun);
+  post-check true (4 carpools published, 1 left waiting). 073 was applied there
+  on 30 November 2026 (see the 073 entry), so renters see carpools.
   Other homeowners/renters are told "A neighbour is offering a carpool" or
   "A neighbour needs a carpool" with title and departure date.
   Frontend: carpools are removed from the office approvals inbox and badge
   counts; the office carpool page is history only (no pending toggle, no
   "Review submission"; only "Withdraw carpool" on a published one); form
   limits the date range; notification allowlist adds `/office/review/carpools`. Deploy the
-  frontend together with 099 (otherwise admin notices are skipped in the
+  frontend together with the carpool migration (otherwise admin notices are skipped in the
   bell). No BFE redeployment.
 - Carpools for renters (25 November 2026): owner runs prepared migration 098
   after 097. The live database was found not to have 073 (no `audiences`

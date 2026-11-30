@@ -27,7 +27,8 @@ import {
   accessActions,
   accessScopes,
 } from "../../../../../packages/shared/src/permissions";
-import { roles } from "../../../../../packages/shared/src/auth";
+import { roles, memberRoles } from "../../../../../packages/shared/src/auth";
+import { useAuth } from "../../data/auth";
 import styles from "./AccessManager.module.css";
 import TabAccess from "./TabAccess";
 import DeleteAccount from "../office/DeleteAccount";
@@ -57,6 +58,7 @@ function roleName(role: string) {
     finance: "Finance",
     grievance: "Grievance",
     maintenance: "Maintenance",
+    super_admin: "Super Admin",
   };
   return labels[role] ?? role;
 }
@@ -420,6 +422,15 @@ function MemberAccessEditor({
   const [error, setError] = useState<Error | null>(null);
   const actions = useAccessControlActions();
   const assignments = useMemberAssignments(member.user_id);
+  const auth = useAuth();
+  // Only a Developer may give or remove Super Admin (the server enforces this,
+  // migration 109). Others see it greyed out and labelled, so they know it
+  // exists and who can give it.
+  const actorDeveloper =
+    !!auth.member && memberRoles(auth.member).includes("developer");
+  const locked = (role: string) => role === "super_admin" && !actorDeveloper;
+  const roleLabel = (role: string) =>
+    roleName(role) + (locked(role) ? " (Developer only)" : "");
   const busy =
     actions.roles.isPending ||
     actions.grant.isPending ||
@@ -507,6 +518,8 @@ function MemberAccessEditor({
     grievance:
       "Handles Violation or Complaint and Concern and Suggestion requests in the office Helpdesk.",
     maintenance: "Handles Maintenance Issue requests in the office Helpdesk.",
+    super_admin:
+      "Can use every office and resident feature and manage other members' roles and permissions. Individual restrictions don't apply. Developer tools and Developer accounts stay protected. Only a Developer can give or remove this role.",
   };
   function review(event: FormEvent, kind: string) {
     event.preventDefault();
@@ -673,8 +686,8 @@ function MemberAccessEditor({
                 {roles
                   .filter((role) => role !== "developer")
                   .map((role) => (
-                    <option value={role} key={role}>
-                      {roleName(role)}
+                    <option value={role} key={role} disabled={locked(role)}>
+                      {roleLabel(role)}
                     </option>
                   ))}
               </select>
@@ -724,6 +737,7 @@ function MemberAccessEditor({
                     <input
                       type="checkbox"
                       checked={extra.includes(role)}
+                      disabled={locked(role)}
                       onChange={(event) =>
                         setExtra(
                           event.target.checked
@@ -732,7 +746,7 @@ function MemberAccessEditor({
                         )
                       }
                     />
-                    {roleName(role)}
+                    {roleLabel(role)}
                   </label>
                 ))}
               </fieldset>

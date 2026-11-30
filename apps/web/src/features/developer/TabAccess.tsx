@@ -92,6 +92,7 @@ const roleLabels: Record<string, string> = {
   finance: "Finance",
   grievance: "Grievance",
   maintenance: "Maintenance",
+  super_admin: "Super Admin",
 };
 export default function TabAccess({
   member,
@@ -167,15 +168,40 @@ export default function TabAccess({
           </label>
         </div>
       )}
-      <WorkspaceEditor
-        key={member?.user_id ?? kind + subject}
-        kind={member ? "user" : kind}
-        subject={member?.user_id ?? subject}
-        onDirtyChange={reportDirty}
-        onPendingChange={onPendingChange}
-        footerTarget={footerTarget}
-        searchTarget={searchTarget}
-      />
+      {/* Super Admin has every feature and defaults cannot limit it (109),
+          so explain instead of offering switches the server would refuse. */}
+      {!member && kind === "role" && subject === "super_admin" ? (
+        <section
+          className={styles.protectedPanel}
+          aria-label="Super Admin defaults"
+        >
+          <ProtectedIcon size={28} aria-hidden="true" />
+          <div>
+            <h3>Super Admin</h3>
+            <p>
+              Super Admins can use every office and resident feature and manage
+              other members&apos; roles and permissions. Group defaults and
+              restrictions don&apos;t apply to them, so there is nothing to set
+              here.
+            </p>
+            <p>
+              Developer tools and Developer accounts stay protected. Only a
+              Developer can give or remove the Super Admin role, in Members →
+              Role &amp; status.
+            </p>
+          </div>
+        </section>
+      ) : (
+        <WorkspaceEditor
+          key={member?.user_id ?? kind + subject}
+          kind={member ? "user" : kind}
+          subject={member?.user_id ?? subject}
+          onDirtyChange={reportDirty}
+          onPendingChange={onPendingChange}
+          footerTarget={footerTarget}
+          searchTarget={searchTarget}
+        />
+      )}
     </section>
   );
 }
@@ -296,6 +322,29 @@ function WorkspaceEditor({
   const data = query.data,
     current = draft ?? data.snapshot,
     developer = kind === "user" && data.roles.includes("developer");
+  // Migration 109: page and action rules never limit a Super Admin, so this
+  // editor would have no effect. Explain instead of offering switches.
+  if (kind === "user" && !developer && data.roles.includes("super_admin"))
+    return (
+      <section
+        className={styles.protectedPanel}
+        aria-label="Super Admin access"
+      >
+        <ProtectedIcon size={28} aria-hidden="true" />
+        <div>
+          <h3>Super Admin</h3>
+          <p>
+            This member can use every office and resident feature and manage
+            other members&apos; roles and permissions. Page and action
+            restrictions don&apos;t apply to them.
+          </p>
+          <p>
+            Developer tools and Developer accounts stay protected. Only a
+            Developer can give or remove the Super Admin role.
+          </p>
+        </div>
+      </section>
+    );
   const held = kind === "role" ? [subject] : data.roles;
   const actorDeveloper =
     !!auth.member &&
@@ -543,7 +592,11 @@ function WorkspaceEditor({
           ? "Developer access is protected. Select another workspace to view its permissions for reference."
           : kind === "user"
             ? "Choose a workspace. Turn a page on so this person can open it, then tick the actions they may use."
-            : "These defaults apply to this role or committee. Individual overrides and explicit restrictions still apply."}{" "}
+            : data.effective
+              ? kind === "role"
+                ? "Switches and checkboxes show what this role gives on its own: its saved defaults, or its built-in access. Individual overrides, committees and explicit restrictions still apply to each person."
+                : "Switches and checkboxes show what this committee gives its members. Pages it doesn't set keep the access members get elsewhere."
+              : "These defaults apply to this role or committee. Individual overrides and explicit restrictions still apply."}{" "}
         {!developer && "Review and save to apply changes."}
       </p>
       <details className={styles.ruleGuide}>
@@ -670,9 +723,10 @@ function WorkspaceEditor({
             <div>
               {group.id === "home" && (
                 <p className={styles.note} style={{ padding: "0 16px" }}>
-                  Homeowners can submit requests and listings for review where
-                  allowed. Submission does not grant publishing permission.
-                  Carpool follows its existing automatic publishing rule.
+                  Homeowners and renters can submit requests and listings for
+                  review where allowed. Submission does not grant publishing
+                  permission. Carpool follows its existing automatic publishing
+                  rule.
                 </p>
               )}
               {group.id === "published" && (
@@ -721,9 +775,24 @@ function WorkspaceEditor({
                           <p>
                             {kind === "user"
                               ? `Current: ${effectiveAccessSummary(module, effective)}`
-                              : rule
-                                ? "Custom default"
-                                : "Using defaults"}
+                              : !data.effective
+                                ? rule
+                                  ? "Custom default"
+                                  : "Using defaults"
+                                : // Migration 106 reports what this group
+                                  // alone gives, so show it like a person's.
+                                  `${
+                                    rule ||
+                                    current.actions.some(
+                                      (r) =>
+                                        r.module === module &&
+                                        r.scope === group.scope,
+                                    )
+                                      ? "Custom default"
+                                      : kind === "committee"
+                                        ? "Not set by this committee"
+                                        : "Built-in default"
+                                  }${effective ? ": " + effectiveAccessSummary(module, effective) : ""}`}
                           </p>
                           {kind === "user" && sources.length > 0 && (
                             <p className={styles.sourceLine}>
@@ -796,7 +865,9 @@ function WorkspaceEditor({
                               />
                               <span>
                                 {checks.view === undefined
-                                  ? "Not reported"
+                                  ? kind === "committee" && data.effective
+                                    ? "Not set"
+                                    : "Not reported"
                                   : checks.view
                                     ? "On"
                                     : "Off"}
