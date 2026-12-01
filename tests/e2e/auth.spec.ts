@@ -287,6 +287,21 @@ test.describe("member access and service entry points", () => {
       }),
     ).toHaveCount(1);
   });
+  test("workspace switcher names Super Admin on the Office workspace", async ({
+    page,
+  }) => {
+    await workspaceAccessMock(page, { extraRoles: ["super_admin"] });
+    await login(page);
+    await page.goto("/developer/access");
+    // Desktop and phone layouts each have their own switcher.
+    const switcher = page
+      .getByRole("combobox", { name: /^Switch workspace/ })
+      .filter({ visible: true })
+      .first();
+    await expect(
+      switcher.locator("option", { hasText: "Office (Super Admin)" }),
+    ).toHaveCount(1);
+  });
   test("Group defaults list Super Admin and explain it has every feature", async ({
     page,
   }) => {
@@ -5154,6 +5169,7 @@ async function workspaceAccessMock(
     readOnly = false,
     groupEffective = null,
     accessManager = false,
+    extraRoles = [],
   }: {
     missing?: boolean;
     targetRoles?: string[];
@@ -5161,6 +5177,8 @@ async function workspaceAccessMock(
     calendarVisible?: boolean;
     readOnly?: boolean;
     accessManager?: boolean;
+    // Additional roles of the signed-in account.
+    extraRoles?: string[];
     // Group access reported by migration 106; null mimics a server without it.
     groupEffective?: Record<string, Record<string, boolean>> | null;
   } = {},
@@ -5190,7 +5208,11 @@ async function workspaceAccessMock(
           ),
         )
       : undefined,
-    member: { ...baseMember, role: auditRole ?? "developer", extra_roles: [] },
+    member: {
+      ...baseMember,
+      role: auditRole ?? "developer",
+      extra_roles: extraRoles,
+    },
   });
   const state = {
     saves: 0,

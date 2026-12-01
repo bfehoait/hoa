@@ -178,6 +178,10 @@ export function useAccountNavigation() {
         (role) => role === "homeowner" || role === "renter",
       )
     : undefined;
+  // Super Admin has no area of its own; it works inside Office, so the
+  // switcher names it there.
+  const superAdmin =
+    !!auth.member && memberRoles(auth.member).includes("super_admin");
   return auth.member
     ? memberWorkspaces(auth.member)
         .map((area) => ({
@@ -188,7 +192,9 @@ export function useAccountNavigation() {
               ? householdRole === "renter"
                 ? "Renter"
                 : "Homeowner"
-              : areaNavigation[area.id].title,
+              : area.id === "office" && superAdmin
+                ? "Office (Super Admin)"
+                : areaNavigation[area.id].title,
           links: areaNavigation[area.id].links
             .filter((link) => permissions.allowsPath(link.to))
             .map((link) => ({ ...link, label: titleCase(link.label) })),
