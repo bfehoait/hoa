@@ -427,7 +427,10 @@ export default function FeatureSubmissionForm({
                 ? "Audience"
                 : announcement && f.key === "attachments"
                   ? "Image or attachment notes"
-                  : fieldLabel(f.label),
+                  : module === "carpools" && f.key === "pickup"
+                    ? // Owner wording, 1 December 2026.
+                      "Pick up Address"
+                    : fieldLabel(f.label),
             hint =
               announcement && f.key === "attachments"
                 ? "Optional notes only. Attach the actual image under Cover image below."
