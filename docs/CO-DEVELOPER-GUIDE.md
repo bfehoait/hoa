@@ -177,6 +177,12 @@ fixtures, logs or screenshots.
   deny) so all Security accounts can accept passes. No BFE redeployment.
   Owner applied 112 live on 30 November 2026 after the PR #30 frontend was
   deployed; post-check: notice trigger on and gate-desk link allowed (true).
+- Super Admin in the workspace switcher (1 December 2026, owner request):
+  Super Admin has no area of its own (it works inside Office), so the
+  workspace switcher now labels Office as "Office (Super Admin)" for accounts
+  with that role (`useAccountNavigation`). Frontend only; no SQL, no BFE
+  redeployment. Account preview stays read-only (no role pickers, no Create
+  account) by design.
   Security notices and acceptance still to be confirmed in the app.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
