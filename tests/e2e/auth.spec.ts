@@ -1158,6 +1158,227 @@ test.describe("authenticated view without sample fallbacks", () => {
 });
 test.describe("consistent workspace UI and configurable tabs", () => {
   test.skip(!configured);
+  test("booking payment shows a greyed 20% downpayment and Office verifies it with locked amounts and a balance", async ({
+    page,
+  }) => {
+    await api(page, {
+      accounts: true,
+      developerControl: true,
+      monitor: true,
+      member: { ...baseMember, role: "admin", extra_roles: ["developer"] },
+    });
+    const bid = "00000000-0000-4000-8000-000000000201",
+      fid = "00000000-0000-4000-8000-000000000202";
+    const quote = {
+      policy_date: "2026-11-26",
+      use_type: "pool-exclusive",
+      period: "day",
+      minutes: 120,
+      adults: 2,
+      children: 0,
+      rental_centavos: 500000,
+      bond_centavos: 250000,
+      reservation_centavos: null,
+      total_centavos: 750000,
+      hourly_day_centavos: null,
+      hourly_night_centavos: null,
+      notes: [],
+    };
+    const approvals: Record<string, unknown>[] = [];
+    await page.route(
+      "https://bellefort-auth-test.invalid/rest/v1/rpc/bfe_*",
+      async (route) => {
+        const name = new URL(route.request().url()).pathname.split("/").at(-1);
+        const reply = (data: unknown) =>
+          route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify(data),
+          });
+        if (name === "bfe_booking_dashboard")
+          return reply({
+            rows: [
+              {
+                id: bid,
+                facility_id: fid,
+                facility_name: "Synthetic pool",
+                purpose: "Synthetic family swim",
+                attendees: 2,
+                starts_at: "2026-12-15T01:00:00Z",
+                ends_at: "2026-12-15T03:00:00Z",
+                status: "Pending",
+                version: 2,
+              },
+            ],
+            total: 1,
+            facilities: [],
+            can_manage: false,
+            can_approve: true,
+          });
+        if (name === "bfe_booking_checkout_read")
+          return reply({
+            checkout: {
+              reference: "SP-12152026-001",
+              hold_until: "2099-01-01T00:00:00Z",
+              status: "Pending",
+              expired: false,
+              proof_path: `${bid}/${bid}/${bid}.pdf`,
+              offered_centavos: 150000,
+              receipt_number: null,
+              verified_centavos: null,
+              verified_at: null,
+            },
+            payment_settings: {
+              instructions: "Synthetic instructions only",
+              reservation_basis: "rental_and_bond",
+            },
+          });
+        if (name === "bfe_booking_fee_review")
+          return reply({
+            quote,
+            has_charge: false,
+            version: 2,
+            status: "Pending",
+          });
+        if (name === "bfe_booking_price") return reply({ quote });
+        if (name === "bfe_approve_excel_booking") {
+          approvals.push(route.request().postDataJSON());
+          return reply(bid);
+        }
+        return route.fallback();
+      },
+    );
+    await login(page);
+    await page.goto("/office/bookings");
+    await page
+      .getByRole("button", { name: "View actions", exact: true })
+      .first()
+      .click();
+    const rental = page.getByLabel("Rental (PHP)", { exact: true });
+    await expect(rental).toHaveValue("5000.00");
+    await expect(page.getByText("Rental / Admission")).toHaveCount(0);
+    const bond = page.getByLabel("Refundable Bond (PHP)", { exact: true });
+    await expect(bond).toHaveValue("2500.00");
+    await expect(bond).toHaveAttribute("readonly", "");
+    const paid = page.getByLabel("Downpayment from Payment Proof (PHP)", {
+      exact: true,
+    });
+    await expect(paid).toHaveValue("1500.00");
+    await expect(paid).toHaveAttribute("readonly", "");
+    const balance = page.getByText("Balance After Downpayment").locator("..");
+    await expect(balance).toContainText("6,000.00");
+    await rental.fill("6000.00");
+    await expect(balance).toContainText("7,000.00");
+    await page.getByLabel("Official Receipt Number").fill("SYNTHETIC-OR-1");
+    await page
+      .getByLabel("Payment Verification Note")
+      .fill("Synthetic proof matched");
+    await page.getByLabel(/I matched or received this payment/).check();
+    await page
+      .getByRole("button", { name: "Approve and Record Payment", exact: true })
+      .click();
+    await expect.poll(() => approvals.length).toBe(1);
+    expect(approvals[0]).toMatchObject({
+      p_rental: 600000,
+      p_bond: 250000,
+      p_paid: 150000,
+    });
+  });
+  test("booker sees the greyed 20% downpayment before paying", async ({
+    page,
+  }) => {
+    await api(page, {
+      accounts: true,
+      member: { ...baseMember, role: "homeowner" },
+    });
+    const bid = "00000000-0000-4000-8000-000000000301",
+      fid = "00000000-0000-4000-8000-000000000302";
+    await page.route(
+      "https://bellefort-auth-test.invalid/rest/v1/rpc/bfe_*",
+      async (route) => {
+        const name = new URL(route.request().url()).pathname.split("/").at(-1);
+        const reply = (data: unknown) =>
+          route.fulfill({
+            contentType: "application/json",
+            body: JSON.stringify(data),
+          });
+        if (name === "bfe_booking_dashboard")
+          return reply({
+            rows: [
+              {
+                id: bid,
+                facility_id: fid,
+                facility_name: "Synthetic pool",
+                purpose: "Synthetic family swim",
+                attendees: 2,
+                starts_at: "2026-12-15T01:00:00Z",
+                ends_at: "2026-12-15T03:00:00Z",
+                status: "Pending",
+                version: 1,
+              },
+            ],
+            total: 1,
+            facilities: [],
+            can_manage: false,
+            can_approve: false,
+          });
+        if (name === "bfe_booking_checkout_read")
+          return reply({
+            checkout: {
+              reference: "SP-12152026-002",
+              hold_until: "2099-01-01T00:00:00Z",
+              status: "Pending",
+              expired: false,
+              proof_path: null,
+              offered_centavos: null,
+              receipt_number: null,
+              verified_centavos: null,
+              verified_at: null,
+            },
+            payment_settings: {
+              instructions: "Synthetic instructions only",
+              reservation_basis: "rental_and_bond",
+            },
+          });
+        if (name === "bfe_booking_price")
+          return reply({
+            quote: {
+              policy_date: "2026-11-26",
+              use_type: "pool-exclusive",
+              period: "day",
+              minutes: 120,
+              adults: 2,
+              children: 0,
+              rental_centavos: 500000,
+              bond_centavos: 250000,
+              reservation_centavos: null,
+              total_centavos: 750000,
+              hourly_day_centavos: null,
+              hourly_night_centavos: null,
+              notes: [],
+            },
+          });
+        return route.fallback();
+      },
+    );
+    await login(page);
+    await page.goto("/services/bookings");
+    await page
+      .getByRole("button", { name: /Synthetic pool/ })
+      .first()
+      .click();
+    const downpayment = page.getByLabel(
+      "Downpayment (20% of Total Booking Fee)",
+      { exact: true },
+    );
+    await expect(downpayment).toBeDisabled({ timeout: 15000 });
+    await expect(downpayment).toHaveValue(/1,500\.00/);
+    await expect(
+      page.getByLabel("Downpayment Paid (PHP)", { exact: true }),
+    ).toHaveValue("1500.00");
+    await page
+      .getByRole("region", { name: "Booking payment" })
+      .screenshot({ path: "test-results/ui-review/booking-downpayment.png" });
+  });
   test("marketplace monitoring opens posting tools and empty facilities do not offer a dead booking form", async ({
     page,
   }) => {

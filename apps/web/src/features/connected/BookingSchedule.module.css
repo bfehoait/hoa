@@ -600,3 +600,31 @@
     margin-bottom: 8px;
   }
 }
+/* Greyed-out 20% downpayment (owner request, 1 December 2026). */
+.downpayment {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.downpayment input {
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--wash);
+  color: var(--muted);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: not-allowed;
+}
+.downpaymentNote {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}

@@ -5,7 +5,11 @@ import { makeClient, useAuth } from "../../data/auth";
 import { featureRpc } from "../../data/feature-records";
 import { downloadFile } from "../../data/download";
 import { Button, Feedback, Skeleton } from "../../components/UI";
-import { priceSchema } from "./BookingPrice";
+import {
+  DownpaymentField,
+  downpaymentCentavos,
+  priceSchema,
+} from "./BookingPrice";
 import styles from "./BookingFeeApproval.module.css";
 
 export const checkoutSchema = z.object({
@@ -86,6 +90,9 @@ export default function BookingCheckout({
         ),
   });
   const [notice, setNotice] = useState("");
+  const [rentalText, setRentalText] = useState<string | null>(null),
+    [bondText, setBondText] = useState<string | null>(null),
+    [paidText, setPaidText] = useState<string | null>(null);
   const refresh = async () => {
     await Promise.all(
       [
@@ -207,6 +214,23 @@ export default function BookingCheckout({
   const c = query.data.checkout;
   if (!c) return null;
   const settings = query.data.payment_settings;
+  // Office verification amounts. The payment from a proof and the bond set
+  // by the rates are read-only; the balance is the total less the payment.
+  const q = quote.data?.quote;
+  const rentalDefault =
+    q?.rental_centavos == null ? "" : (q.rental_centavos / 100).toFixed(2);
+  const bondFixed = q?.bond_centavos != null;
+  const bondDefault = ((q?.bond_centavos ?? 0) / 100).toFixed(2);
+  const proofAmount = c.offered_centavos != null;
+  const paidDefault =
+    c.offered_centavos == null ? "" : (c.offered_centavos / 100).toFixed(2);
+  const rentalNow = cents(rentalText ?? rentalDefault),
+    bondNow = cents(bondFixed ? bondDefault : (bondText ?? bondDefault)),
+    paidNow = cents(proofAmount ? paidDefault : (paidText ?? paidDefault));
+  const balance =
+    rentalNow === null || bondNow === null || paidNow === null
+      ? null
+      : Math.max(0, rentalNow + bondNow - paidNow);
   return (
     <section className={styles.panel} aria-label="Booking payment">
       <dl className="detail-list">
@@ -252,9 +276,13 @@ export default function BookingCheckout({
           {settings?.instructions ? (
             <>
               <p style={{ whiteSpace: "pre-wrap" }}>{settings.instructions}</p>
+              <DownpaymentField
+                id={`booking-downpayment-${id}`}
+                total={quote.data?.quote?.total_centavos ?? null}
+              />
               <p>
-                Reservation payment must be at least 20% of the Total Booking
-                Fee. It is credited toward your total.
+                Your downpayment is credited toward your total. You may pay
+                more, up to the full Total Booking Fee.
               </p>
               <form
                 className={styles.form}
@@ -264,9 +292,19 @@ export default function BookingCheckout({
                 }}
               >
                 <label>
-                  Reservation Payment (PHP)
+                  Downpayment Paid (PHP)
                   <input
                     name="paid"
+                    key={`paid-${quote.data?.quote?.total_centavos}`}
+                    defaultValue={
+                      quote.data?.quote?.total_centavos == null
+                        ? ""
+                        : (
+                            downpaymentCentavos(
+                              quote.data.quote.total_centavos,
+                            ) / 100
+                          ).toFixed(2)
+                    }
                     inputMode="decimal"
                     required
                     aria-describedby="booking-payment-minimum"
@@ -334,15 +372,12 @@ export default function BookingCheckout({
             >
               <div className={styles.amounts}>
                 <label>
-                  Rental / Admission (PHP)
+                  Rental (PHP)
                   <input
                     name="rental"
                     key={`rental-${quote.data?.quote?.rental_centavos}`}
-                    defaultValue={
-                      quote.data?.quote?.rental_centavos == null
-                        ? ""
-                        : (quote.data.quote.rental_centavos / 100).toFixed(2)
-                    }
+                    defaultValue={rentalDefault}
+                    onChange={(e) => setRentalText(e.target.value)}
                     inputMode="decimal"
                     required
                   />
@@ -351,27 +386,48 @@ export default function BookingCheckout({
                   Refundable Bond (PHP)
                   <input
                     name="bond"
-                    defaultValue={(
-                      (quote.data?.quote?.bond_centavos ?? 0) / 100
-                    ).toFixed(2)}
+                    key={`bond-${bondFixed}`}
+                    defaultValue={bondDefault}
+                    onChange={(e) => setBondText(e.target.value)}
+                    // Set by the amenity rates (migration 113 enforces it).
+                    readOnly={bondFixed}
+                    aria-describedby={bondFixed ? `locked-${id}` : undefined}
                     inputMode="decimal"
                     required
                   />
                 </label>
                 <label>
-                  Payment Received (PHP)
+                  {proofAmount
+                    ? "Downpayment from Payment Proof (PHP)"
+                    : "Payment Received (PHP)"}
                   <input
                     name="paid"
-                    defaultValue={
-                      c.offered_centavos == null
-                        ? ""
-                        : (c.offered_centavos / 100).toFixed(2)
-                    }
+                    key={`paid-${c.offered_centavos}`}
+                    defaultValue={paidDefault}
+                    onChange={(e) => setPaidText(e.target.value)}
+                    // The amount on the resident's proof (enforced by 113).
+                    readOnly={proofAmount}
+                    aria-describedby={proofAmount ? `locked-${id}` : undefined}
                     inputMode="decimal"
                     required
                   />
                 </label>
               </div>
+              {(bondFixed || proofAmount) && (
+                <p id={`locked-${id}`}>
+                  {bondFixed &&
+                    "The refundable bond is set by the amenity rates. "}
+                  {proofAmount &&
+                    "The downpayment is the amount on the resident's payment proof. "}
+                  These amounts cannot be changed.
+                </p>
+              )}
+              <p className={styles.balance} aria-live="polite">
+                <span>Balance After Downpayment</span>
+                <strong>
+                  {balance === null ? "Enter the amounts" : money(balance)}
+                </strong>
+              </p>
               <label>
                 Official Receipt Number
                 <input name="receipt" maxLength={100} required />

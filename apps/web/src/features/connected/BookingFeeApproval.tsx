@@ -266,7 +266,7 @@ function FeeForm({
         <legend className="sr-only">Booking fee amounts</legend>
         <div className={styles.amounts}>
           <label>
-            Rental / admission (PHP)
+            Rental (PHP)
             <input
               type="number"
               inputMode="decimal"

@@ -188,6 +188,26 @@ fixtures, logs or screenshots.
   rides show as listing cards, each labelled "Offer a ride" or "Ride
   Request" (the same labels are used in My Carpool Offers/Requests). Frontend
   only; the stored field key stays `pickup`. No SQL, no BFE redeployment.
+- Amenity booking downpayment (1 December 2026, owner request): bookers see
+  a greyed-out "Downpayment (20% of Total Booking Fee)" in Review Booking
+  (before Hold Booking / Pay Now) and in Pay Now, with a note that at least
+  20% is needed to confirm the booking; the Pay Now amount starts at 20%
+  (still editable up to the total, as before). Office payment verification:
+  "Rental" replaces "Rental / Admission" (also in the fee breakdown and the
+  older fee form); the refundable bond (when the rates set it) and the
+  payment from the resident's proof are read-only; "Balance After
+  Downpayment" shows rental + bond - payment. Payments received at the office
+  without online proof stay editable. Prepared migration 113 (owner-run
+  after 112): office admins with booking approval (admin role incl. Super
+  Admin and office area roles; not developers-only, not the resident) get a
+  "New amenity booking" notice for resident-made bookings and a "Booking
+  payment proof" notice with the proof amount, linking to /office/bookings;
+  `bfe_approve_excel_booking` now refuses a payment different from the
+  proof or a bond different from the rates (102's approval runs unchanged
+  after these checks, renamed `..._before_113`); adds /office/bookings to
+  the notification path check. Frontend: /office/bookings added to the
+  notification allowlist (deploy it, or Office's bell skips these notices).
+  No BFE redeployment.
   Security notices and acceptance still to be confirmed in the app.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
