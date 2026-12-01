@@ -52,6 +52,8 @@ export const notificationSchema = z.object({
       "/office/review/carpools",
       // New visitor and delivery pass notices for Security (migration 112).
       "/security/gate",
+      // New booking and payment proof notices for Office (migration 113).
+      "/office/bookings",
     ];
     if (
       !allowed.includes(url.pathname) &&

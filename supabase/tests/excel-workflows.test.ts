@@ -123,6 +123,8 @@ beforeAll(async () => {
     "202611260103_excel_helpdesk_routes.sql",
     "202611260104_excel_property_clearances.sql",
     "202611270105_workspace_access_editor.sql",
+    // Booking notices and locked payment/bond at verification (113).
+    "202612010113_booking_downpayment_notices.sql",
   ].sort((a, b) => Number(a.slice(8, 12)) - Number(b.slice(8, 12)))) {
     const sql = await readFile(
       new URL("../migrations/" + file, import.meta.url),

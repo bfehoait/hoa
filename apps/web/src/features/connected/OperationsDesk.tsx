@@ -39,7 +39,11 @@ import BookingCharge from "./BookingCharge";
 import BookingFeeApproval from "./BookingFeeApproval";
 import Sheet from "../../components/Sheet";
 import AmenityPolicyLink from "./AmenityPolicyLink";
-import BookingPrice, { priceSchema, PriceBreakdown } from "./BookingPrice";
+import BookingPrice, {
+  DownpaymentField,
+  priceSchema,
+  PriceBreakdown,
+} from "./BookingPrice";
 import {
   amenityAttendeeLimit,
   amenityKey,
@@ -1215,6 +1219,7 @@ export default function OperationsDesk({
               </div>
             </dl>
             <PriceBreakdown price={bookingReview.price} />
+            <DownpaymentField total={bookingReview.price.total_centavos} />
             <p>
               Hold Booking or Pay Now saves your request first. Pay Now
               continues to the payment instructions when available. This means

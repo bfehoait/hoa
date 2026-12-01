@@ -24,6 +24,40 @@ const money = (value: number) =>
   new Intl.NumberFormat("en-PH", { style: "currency", currency: "PHP" }).format(
     value / 100,
   );
+/** 20% of the Total Booking Fee, the booker's minimum downpayment. */
+export const downpaymentCentavos = (total: number) => Math.ceil(total * 0.2);
+/** Greyed-out downpayment shown before Pay Now or Hold Booking (owner
+ *  request, 1 December 2026). Display only; nothing is submitted. */
+export function DownpaymentField({
+  total,
+  id = "booking-downpayment",
+}: {
+  total: number | null;
+  id?: string;
+}) {
+  return (
+    <>
+      <label className={styles.downpayment} htmlFor={id}>
+        Downpayment (20% of Total Booking Fee)
+        <input
+          id={id}
+          disabled
+          aria-describedby={`${id}-note`}
+          value={
+            total === null
+              ? "Office will confirm the fee"
+              : money(downpaymentCentavos(total))
+          }
+        />
+      </label>
+      <p id={`${id}-note`} className={styles.downpaymentNote}>
+        Whether you choose Pay Now or Hold Booking, you need to pay a
+        downpayment of at least 20% of the Total Booking Fee to confirm your
+        booking.
+      </p>
+    </>
+  );
+}
 export function PriceBreakdown({
   price,
 }: {
@@ -52,7 +86,7 @@ export function PriceBreakdown({
           </dd>
         </div>
         <div>
-          <dt>Rental / admission</dt>
+          <dt>Rental</dt>
           <dd>
             {price.rental_centavos === null
               ? "Office confirmation needed"
@@ -106,7 +140,7 @@ export function PriceBreakdown({
         <p>
           <strong>
             Minimum Reservation Payment:{" "}
-            {money(Math.ceil(price.total_centavos * 0.2))}
+            {money(downpaymentCentavos(price.total_centavos))}
           </strong>
         </p>
       )}
