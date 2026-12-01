@@ -679,7 +679,8 @@ export default function LiveFeature({
                     ? `${styles.stack} ${styles.officeCards}`
                     : module === "publishing" && resident
                       ? announcementStyles.grid
-                      : isListing && view === "published"
+                      : (isListing || module === "carpools") &&
+                          view === "published"
                         ? styles.listingGrid
                         : styles.stack
                 }
@@ -707,6 +708,9 @@ export default function LiveFeature({
                         />
                       )}
                       <div>
+                        {module === "carpools" && (
+                          <CarpoolKindBadge kind={r.fields?.kind} />
+                        )}
                         <p className={styles.cardDate}>
                           {new Date(r.created_at).toLocaleDateString("en-PH", {
                             timeZone: "Asia/Manila",
@@ -733,17 +737,7 @@ export default function LiveFeature({
                     >
                       <span className={styles.residentRecordText}>
                         {module === "carpools" && (
-                          <Badge
-                            tone={
-                              r.fields?.kind === "Looking for a ride"
-                                ? "green"
-                                : "neutral"
-                            }
-                          >
-                            {r.fields?.kind === "Looking for a ride"
-                              ? "Ride Request"
-                              : "Ride Offer"}
-                          </Badge>
+                          <CarpoolKindBadge kind={r.fields?.kind} />
                         )}
                         <strong>{r.title}</strong>
                         <span>
@@ -1082,6 +1076,15 @@ export default function LiveFeature({
 
 /** Each workflow is asked a different first question, so the empty state says
  *  what is missing here rather than "no records in this view" everywhere. */
+/** Owner wording (1 December 2026): carpools are labelled "Offer a ride" or
+ *  "Ride Request". */
+function CarpoolKindBadge({ kind }: { kind: unknown }) {
+  return kind === "Looking for a ride" ? (
+    <Badge tone="green">Ride Request</Badge>
+  ) : (
+    <Badge tone="neutral">Offer a ride</Badge>
+  );
+}
 function emptyTitle(module: string, view: string) {
   if (view === "published") return "Nothing published yet";
   if (view === "review") return "Nothing waiting for review";

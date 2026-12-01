@@ -1021,6 +1021,67 @@ test.describe("authenticated view without sample fallbacks", () => {
       ),
     ).toBeNull();
   });
+  test("community carpools show as listings labelled Offer a ride or Ride Request", async ({
+    page,
+  }) => {
+    await api(page, {
+      member: { ...baseMember, role: "homeowner" },
+      accounts: true,
+    });
+    const ride = (id: string, title: string, kind: string) => ({
+      id,
+      module: "carpools",
+      title,
+      detail: "Synthetic route",
+      status: "Published",
+      fields: { kind, pickup: "Synthetic gate", destination: "Synthetic mall" },
+      created_at: "2026-12-01T00:00:00Z",
+    });
+    await page.route("**/rest/v1/rpc/bfe_excel_carpool_dashboard", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          rows: [
+            ride(
+              "00000000-0000-4000-8000-000000000101",
+              "Synthetic morning ride",
+              "Offering a ride",
+            ),
+            ride(
+              "00000000-0000-4000-8000-000000000102",
+              "Synthetic ride needed",
+              "Looking for a ride",
+            ),
+          ],
+          total: 2,
+          can_create: true,
+          can_review: false,
+          can_publish: false,
+          publishable: true,
+        }),
+      }),
+    );
+    await login(page);
+    await page.goto("/directory/transport");
+    const offer = page.locator("article", {
+      hasText: "Synthetic morning ride",
+    });
+    const request = page.locator("article", {
+      hasText: "Synthetic ride needed",
+    });
+    await expect(offer).toContainText("Offer a ride", { timeout: 20000 });
+    await expect(request).toContainText("Ride Request");
+    await page
+      .getByRole("button", { name: "My Carpool Offers", exact: true })
+      .click();
+    await page
+      .getByRole("button", { name: "Create Carpool Offer", exact: true })
+      .first()
+      .click();
+    await expect(
+      page.getByLabel("Pick up Address", { exact: true }),
+    ).toBeVisible();
+  });
   test("board published records load without waiting on a sample workspace", async ({
     page,
   }) => {

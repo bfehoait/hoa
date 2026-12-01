@@ -375,7 +375,7 @@ export const baselineModules: BaselineModule[] = [
     "Transport",
     "Describe an offered route, departure and available sample seats.",
     [
-      field("pickup", "Sample pickup"),
+      field("pickup", "Pick up Address"),
       field("destination", "Sample destination"),
       field("date", "Departure date", "date"),
       field("time", "Departure time", "time"),

@@ -183,6 +183,11 @@ fixtures, logs or screenshots.
   with that role (`useAccountNavigation`). Frontend only; no SQL, no BFE
   redeployment. Account preview stays read-only (no role pickers, no Create
   account) by design.
+- Carpool wording and listing (1 December 2026, owner request): the carpool
+  pickup field is labelled "Pick up Address" (form and details); Community
+  rides show as listing cards, each labelled "Offer a ride" or "Ride
+  Request" (the same labels are used in My Carpool Offers/Requests). Frontend
+  only; the stored field key stays `pickup`. No SQL, no BFE redeployment.
   Security notices and acceptance still to be confirmed in the app.
 - Accurate Group defaults (30 November 2026): owner runs prepared migration
   106 after 105. `bfe_access_editor` now also reports, for a role or
